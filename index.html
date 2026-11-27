@@ -157,8 +157,10 @@ canvas:active { cursor: grabbing; }
       <button onclick="clearRoute()">Clear Route</button>
       <button onclick="clearAllRoutes()">Clear All</button>
       <p style="font-size:0.75em; color:#94a3b8; margin:8px 0 0;">
-        Click to select • Drag to move<br>
-        <strong>Shift+Click</strong> for custom route
+        Click player to select • Drag to move<br>
+        <strong>Shift+Click</strong> to add route points<br>
+        Drag white dots to customize routes<br>
+        Right-click a white dot to remove it
       </p>
     </div>
     <div class="section">
@@ -192,6 +194,7 @@ let players = [];
 let selectedPlayer = null;
 let isDragging = false;
 let dragOffset = {x:0, y:0};
+let dragRoute = null; // {player, index} when dragging a route point
 let currentUser = null;
 let users = JSON.parse(localStorage.getItem('fbUsers') || '{}');
 let formations = {};
@@ -375,6 +378,16 @@ function drawPlayers() {
       ctx.moveTo(p.x, p.y);
       p.route.forEach(pt => ctx.lineTo(pt.x, pt.y));
       ctx.stroke();
+      // Draw draggable points on the route
+      p.route.forEach((pt, idx) => {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 6, 0, Math.PI*2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
       const last = p.route[p.route.length-1];
       const prev = p.route.length > 1 ? p.route[p.route.length-2] : p;
       drawArrow(prev.x, prev.y, last.x, last.y, p.color);
@@ -406,6 +419,19 @@ function getMousePos(e) {
 
 canvas.addEventListener('mousedown', e => {
   const pos = getMousePos(e);
+  // First check for route points (especially on selected player)
+  if (selectedPlayer && selectedPlayer.route.length > 0) {
+    for (let i = selectedPlayer.route.length - 1; i >= 0; i--) {
+      const pt = selectedPlayer.route[i];
+      const dx = pos.x - pt.x, dy = pos.y - pt.y;
+      if (dx*dx + dy*dy < 10*10) {
+        dragRoute = {player: selectedPlayer, index: i};
+        isDragging = true;
+        return;
+      }
+    }
+  }
+  // Then check players
   for (let i = players.length-1; i >= 0; i--) {
     const p = players[i];
     const dx = pos.x - p.x, dy = pos.y - p.y;
@@ -413,10 +439,12 @@ canvas.addEventListener('mousedown', e => {
       selectedPlayer = p;
       isDragging = true;
       dragOffset = {x: pos.x - p.x, y: pos.y - p.y};
+      dragRoute = null;
       draw();
       return;
     }
   }
+  // Shift+click to add route point
   if (e.shiftKey && selectedPlayer) {
     selectedPlayer.route.push({x: pos.x, y: pos.y});
     draw();
@@ -424,15 +452,35 @@ canvas.addEventListener('mousedown', e => {
 });
 
 canvas.addEventListener('mousemove', e => {
-  if (isDragging && selectedPlayer) {
-    const pos = getMousePos(e);
+  if (!isDragging) return;
+  const pos = getMousePos(e);
+  if (dragRoute) {
+    // Dragging a route point
+    const pt = dragRoute.player.route[dragRoute.index];
+    pt.x = Math.max(20, Math.min(WIDTH-20, pos.x));
+    pt.y = Math.max(20, Math.min(HEIGHT-20, pos.y));
+    draw();
+  } else if (selectedPlayer) {
+    // Dragging a player
     selectedPlayer.x = Math.max(30, Math.min(WIDTH-30, pos.x - dragOffset.x));
     selectedPlayer.y = Math.max(30, Math.min(HEIGHT-30, pos.y - dragOffset.y));
     draw();
   }
 });
-canvas.addEventListener('mouseup', () => isDragging = false);
-canvas.addEventListener('mouseleave', () => isDragging = false);
+canvas.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  if (!selectedPlayer || selectedPlayer.route.length === 0) return;
+  const pos = getMousePos(e);
+  for (let i = selectedPlayer.route.length - 1; i >= 0; i--) {
+    const pt = selectedPlayer.route[i];
+    const dx = pos.x - pt.x, dy = pos.y - pt.y;
+    if (dx*dx + dy*dy < 12*12) {
+      selectedPlayer.route.splice(i, 1);
+      draw();
+      return;
+    }
+  }
+});
 
 // Routes go upward (negative Y)
 const routePresets = {
