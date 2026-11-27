@@ -482,6 +482,10 @@ canvas.addEventListener('contextmenu', e => {
   }
 });
 
+canvas.addEventListener('mouseup', () => { isDragging = false; dragRoute = null; });
+window.addEventListener('mouseup', () => { isDragging = false; dragRoute = null; });
+canvas.addEventListener('mouseleave', () => { isDragging = false; dragRoute = null; });
+
 // Routes go upward (negative Y)
 const routePresets = {
   go: p => [{x: p.x, y: p.y - 28*SCALE}],
