@@ -4,138 +4,152 @@
 <meta charset="UTF-8">
 <title>Football Play Maker</title>
 <style>
+* { box-sizing: border-box; }
 body {
-  font-family: Arial, sans-serif;
+  font-family: 'Segoe UI', system-ui, sans-serif;
   margin: 0;
-  padding: 10px;
-  background: #1a1a1a;
-  color: #fff;
+  background: #f4f6f8;
+  color: #222;
   display: flex;
   height: 100vh;
-  box-sizing: border-box;
 }
 #sidebar {
-  width: 280px;
-  background: #2a2a2a;
-  padding: 15px;
+  width: 300px;
+  background: #1e2937;
+  color: #fff;
+  padding: 20px 16px;
   overflow-y: auto;
-  border-right: 2px solid #444;
+  box-shadow: 2px 0 10px rgba(0,0,0,0.2);
 }
+#sidebar h2 { margin: 0 0 16px; color: #4ade80; font-size: 1.4em; }
+#sidebar h3 { margin: 16px 0 8px; color: #a3e635; font-size: 1em; border-bottom: 1px solid #334155; padding-bottom: 4px; }
+label { display: block; margin: 10px 0 4px; font-size: 0.85em; color: #cbd5e1; }
+input, select, button {
+  width: 100%;
+  padding: 8px 10px;
+  margin: 4px 0 8px;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  background: #334155;
+  color: #fff;
+  font-size: 0.9em;
+}
+button { cursor: pointer; background: #3b82f6; border-color: #3b82f6; font-weight: 600; }
+button:hover { background: #2563eb; }
+button.danger { background: #ef4444; border-color: #ef4444; }
+button.danger:hover { background: #dc2626; }
+button.success { background: #10b981; border-color: #10b981; }
+button.success:hover { background: #059669; }
+#playList, #formationList {
+  max-height: 140px;
+  overflow-y: auto;
+  background: #0f172a;
+  border-radius: 6px;
+  padding: 6px;
+  margin: 6px 0;
+}
+.list-item {
+  padding: 6px 8px;
+  margin: 2px 0;
+  background: #1e293b;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85em;
+}
+.list-item:hover, .list-item.selected { background: #3b82f6; }
 #main {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 10px;
+  padding: 20px;
+  background: #e2e8f0;
 }
 canvas {
-  background: #2d5a27;
-  border: 3px solid #fff;
-  cursor: crosshair;
-  max-width: 100%;
-  height: auto;
+  background: #166534;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+  cursor: grab;
 }
-h2, h3 { margin-top: 0; color: #4CAF50; }
-button, select, input {
-  margin: 4px 0;
-  padding: 6px 10px;
-  width: 100%;
-  box-sizing: border-box;
-  background: #3a3a3a;
-  color: #fff;
-  border: 1px solid #555;
-  border-radius: 4px;
-}
-button:hover { background: #4CAF50; color: #000; }
-label { display: block; margin: 8px 0 2px; font-size: 0.9em; }
-.section { margin-bottom: 15px; border-bottom: 1px solid #444; padding-bottom: 10px; }
-#playList, #formationList { max-height: 150px; overflow-y: auto; background: #333; padding: 5px; }
-.list-item { cursor: pointer; padding: 4px; margin: 2px 0; background: #444; }
-.list-item:hover { background: #555; }
+canvas:active { cursor: grabbing; }
+.info { margin-top: 12px; font-size: 0.85em; color: #475569; text-align: center; }
 </style>
 </head>
 <body>
 <div id="sidebar">
-  <h2>Football Play Maker</h2>
-  <div class="section">
-    <label>Number of Players (3-11):</label>
+  <h2>🏈 Play Maker</h2>
+  <div>
+    <label>Players (3–11)</label>
     <input type="range" id="playerCount" min="3" max="11" value="11">
-    <span id="countDisplay">11</span>
-    <button id="resetPlayers">Reset Players</button>
+    <span id="countDisplay" style="font-weight:bold;">11</span>
+    <button onclick="resetPlayers()">Reset Positions</button>
   </div>
-  <div class="section">
-    <h3>Formations</h3>
-    <label>Preset Formations:</label>
-    <select id="presetFormations">
-      <option value="">-- Select --</option>
-      <option value="spread">Spread (11)</option>
-      <option value="shotgun">Shotgun (11)</option>
-      <option value="iForm">I-Formation (11)</option>
-      <option value="singleback">Singleback (11)</option>
-      <option value="trips">Trips (11)</option>
-      <option value="empty">Empty (11)</option>
-    </select>
-    <button id="loadPresetForm">Load Preset</button>
-    <label>Save Current as Formation:</label>
-    <input type="text" id="formName" placeholder="Formation name">
-    <button id="saveFormation">Save Formation</button>
-    <div id="formationList"></div>
-    <button id="loadSelectedForm">Load Selected Formation</button>
-    <button id="deleteForm">Delete Selected</button>
-  </div>
-  <div class="section">
-    <h3>Routes</h3>
-    <label>Select Player then choose preset:</label>
-    <select id="presetRoutes">
-      <option value="">-- Preset Route --</option>
-      <option value="go">Go / Streak</option>
-      <option value="slant">Slant</option>
-      <option value="out">Out</option>
-      <option value="in">In / Dig</option>
-      <option value="curl">Curl</option>
-      <option value="hitch">Hitch</option>
-      <option value="post">Post</option>
-      <option value="corner">Corner</option>
-      <option value="flat">Flat</option>
-      <option value="wheel">Wheel</option>
-    </select>
-    <button id="applyRoute">Apply to Selected</button>
-    <button id="clearRoute">Clear Selected Route</button>
-    <button id="clearAllRoutes">Clear All Routes</button>
-    <p style="font-size:0.85em;">Mode: <span id="modeDisplay">Move Players</span><br>
-    Click player to select. Drag to move.<br>
-    Hold Shift + click to add route points.</p>
-  </div>
-  <div class="section">
-    <h3>Playbooks</h3>
-    <label>Save Current Play:</label>
-    <input type="text" id="playName" placeholder="Play name">
-    <button id="savePlay">Save Play</button>
-    <div id="playList"></div>
-    <button id="loadPlay">Load Selected Play</button>
-    <button id="deletePlay">Delete Selected Play</button>
-    <button id="clearPlaybook">Clear Playbook</button>
-  </div>
-  <div class="section">
-    <button id="exportAll">Export All (JSON)</button>
-    <button id="importBtn">Import JSON</button>
-    <input type="file" id="importFile" accept=".json" style="display:none;">
-  </div>
+  <h3>Formations</h3>
+  <select id="presetFormations">
+    <option value="">Load Preset...</option>
+    <option value="spread">Spread</option>
+    <option value="shotgun">Shotgun</option>
+    <option value="iForm">I-Formation</option>
+    <option value="singleback">Singleback</option>
+    <option value="trips">Trips Right</option>
+    <option value="empty">Empty</option>
+  </select>
+  <button class="success" onclick="loadPreset()">Load Preset</button>
+  <label>Save Formation</label>
+  <input type="text" id="formName" placeholder="Name this formation">
+  <button onclick="saveFormation()">Save Formation</button>
+  <div id="formationList"></div>
+  <button onclick="loadSelectedForm()">Load Selected</button>
+  <button class="danger" onclick="deleteForm()">Delete</button>
+  <h3>Routes</h3>
+  <select id="presetRoutes">
+    <option value="">Preset Route...</option>
+    <option value="go">Go / Streak</option>
+    <option value="slant">Slant</option>
+    <option value="out">Out</option>
+    <option value="in">In / Dig</option>
+    <option value="curl">Curl</option>
+    <option value="hitch">Hitch</option>
+    <option value="post">Post</option>
+    <option value="corner">Corner</option>
+    <option value="flat">Flat</option>
+  </select>
+  <button onclick="applyRoute()">Apply to Selected Player</button>
+  <button onclick="clearRoute()">Clear Route</button>
+  <button onclick="clearAllRoutes()">Clear All Routes</button>
+  <p style="font-size:0.8em; color:#94a3b8; margin:8px 0;">
+    Click player to select • Drag to move<br>
+    <strong>Shift + Click</strong> to draw custom route points
+  </p>
+  <h3>Playbook</h3>
+  <label>Save Play</label>
+  <input type="text" id="playName" placeholder="Play name">
+  <button class="success" onclick="savePlay()">Save Play</button>
+  <div id="playList"></div>
+  <button onclick="loadPlay()">Load Play</button>
+  <button class="danger" onclick="deletePlay()">Delete Play</button>
+  <button class="danger" onclick="clearPlaybook()">Clear All</button>
+  <hr style="border-color:#334155; margin:16px 0;">
+  <button onclick="exportData()">Export Playbook</button>
+  <button onclick="document.getElementById('importFile').click()">Import Playbook</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
 </div>
 <div id="main">
-  <canvas id="field" width="900" height="500"></canvas>
-  <p style="font-size:0.85em; margin-top:5px;">Offense on left, going right. Yard lines every 5 yards. Scale: ~7.5 px per yard.</p>
+  <canvas id="field" width="720" height="480"></canvas>
+  <div class="info">Line of Scrimmage on the left • Offense runs right • ~8 px = 1 yard</div>
 </div>
 <script>
 const canvas = document.getElementById('field');
 const ctx = canvas.getContext('2d');
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
-const YARDS_LENGTH = 120;
-const YARDS_WIDTH = 53.333;
-const SCALE_X = WIDTH / YARDS_LENGTH; // px per yard horizontal
-const SCALE_Y = HEIGHT / YARDS_WIDTH;
+// Focused view: ~45 yards of depth, full width
+const FIELD_YARDS_DEEP = 45;
+const FIELD_YARDS_WIDE = 53.33;
+const PX_PER_YARD = 12; // nice scale
+const LOS_X = 140; // LOS position on canvas
+const SCALE = PX_PER_YARD;
 
 let players = [];
 let selectedPlayer = null;
@@ -143,40 +157,14 @@ let isDragging = false;
 let dragOffset = {x:0, y:0};
 let formations = JSON.parse(localStorage.getItem('fbFormations') || '{}');
 let playbook = JSON.parse(localStorage.getItem('fbPlaybook') || '[]');
-let currentMode = 'move'; // 'move' or 'route'
+let selectedForm = null;
+let selectedPlayIdx = null;
 
 const playerCountSlider = document.getElementById('playerCount');
 const countDisplay = document.getElementById('countDisplay');
 
-function initPlayers(count) {
-  players = [];
-  const labels = ['QB','RB','FB','TE','WR1','WR2','WR3','WR4','WR5','C','LG']; // cycle as needed
-  const colors = ['#FFD700','#FF4500','#00BFFF','#32CD32','#FF69B4','#9370DB','#FFA500','#20B2AA','#DC143C','#FFFFFF','#A9A9A9'];
-  const baseX = 20 * SCALE_X; // near left goal area, offense side
-  const centerY = HEIGHT / 2;
-  for (let i = 0; i < count; i++) {
-    let x = baseX + (i % 5) * 15 * SCALE_X;
-    let y = centerY - 100 + (i % 7) * 30;
-    if (i >= 5) y += 20;
-    players.push({
-      id: i,
-      x: x,
-      y: Math.max(20, Math.min(HEIGHT-20, y)),
-      label: labels[i % labels.length] || ('P'+(i+1)),
-      color: colors[i % colors.length],
-      route: [],
-      radius: 12
-    });
-  }
-  // Special position for QB roughly center back
-  if (count > 0) {
-    players[0].x = 25 * SCALE_X;
-    players[0].y = centerY;
-    players[0].label = 'QB';
-    players[0].color = '#FFD700';
-  }
-  selectedPlayer = null;
-  draw();
+function resetPlayers() {
+  initPlayers(parseInt(playerCountSlider.value));
 }
 
 playerCountSlider.oninput = function() {
@@ -184,102 +172,140 @@ playerCountSlider.oninput = function() {
   initPlayers(parseInt(this.value));
 };
 
-document.getElementById('resetPlayers').onclick = () => initPlayers(parseInt(playerCountSlider.value));
+function initPlayers(count) {
+  players = [];
+  const labels = ['QB','RB','TE','WR1','WR2','WR3','C','LG','RG','LT','RT'];
+  const colors = ['#facc15','#f97316','#22d3ee','#4ade80','#f472b6','#a78bfa','#ffffff','#e5e7eb','#e5e7eb','#e5e7eb','#e5e7eb'];
+  const centerY = HEIGHT / 2;
+  for (let i = 0; i < count; i++) {
+    players.push({
+      id: i,
+      x: LOS_X - 40 - (i % 3) * 18,
+      y: centerY - 80 + (i % 6) * 30,
+      label: labels[i] || ('P'+(i+1)),
+      color: colors[i] || '#60a5fa',
+      route: [],
+      radius: 14
+    });
+  }
+  // Place QB a bit deeper
+  if (count > 0) {
+    players[0].x = LOS_X - 55;
+    players[0].y = centerY;
+    players[0].label = 'QB';
+    players[0].color = '#facc15';
+  }
+  // Line players closer to LOS
+  for (let i = 6; i < Math.min(11, count); i++) {
+    players[i].x = LOS_X - 8;
+    players[i].y = centerY - 60 + (i-6)*24;
+  }
+  selectedPlayer = null;
+  draw();
+}
 
 function drawField() {
-  ctx.fillStyle = '#2d5a27';
-  ctx.fillRect(0,0,WIDTH,HEIGHT);
-  // End zones
-  ctx.fillStyle = '#1a3a1a';
-  ctx.fillRect(0,0,10*SCALE_X,HEIGHT);
-  ctx.fillRect(WIDTH-10*SCALE_X,0,10*SCALE_X,HEIGHT);
-  // Yard lines every 5 yards
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 1;
-  for (let yard = 0; yard <= 120; yard += 5) {
-    const x = yard * SCALE_X;
+  // Green field
+  ctx.fillStyle = '#15803d';
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  // Subtle darker stripes
+  for (let i = 0; i < HEIGHT; i += 40) {
+    ctx.fillStyle = i % 80 === 0 ? '#166534' : '#15803d';
+    ctx.fillRect(0, i, WIDTH, 40);
+  }
+  // Yard lines (every 5 yards from LOS going right)
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 1.5;
+  for (let yd = -5; yd <= 40; yd += 5) {
+    const x = LOS_X + yd * SCALE;
+    if (x < 0 || x > WIDTH) continue;
     ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, HEIGHT);
+    ctx.moveTo(x, 20);
+    ctx.lineTo(x, HEIGHT - 20);
     ctx.stroke();
     // Numbers
-    if (yard % 10 === 0 && yard > 10 && yard < 110) {
-      // Distance from nearest goal line
-      let fromLeftGoal = yard - 10;
-      let num = Math.min(fromLeftGoal, 100 - fromLeftGoal);
-      if (num > 0 && num <= 50) {
-        ctx.fillStyle = '#fff';
-        ctx.font = '12px Arial';
-        ctx.fillText(num, x + 2, 20);
-        ctx.fillText(num, x + 2, HEIGHT - 10);
-      }
+    if (yd % 10 === 0 && yd > 0) {
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 13px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(yd, x, 16);
+      ctx.fillText(yd, x, HEIGHT - 6);
     }
   }
-  // Hash marks rough
-  ctx.strokeStyle = '#ccc';
-  ctx.lineWidth = 0.5;
-  for (let yard = 10; yard <= 110; yard++) {
-    const x = yard * SCALE_X;
-    const hashY1 = HEIGHT * 0.3;
-    const hashY2 = HEIGHT * 0.7;
+  // Hash marks
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = 1;
+  const hashTop = HEIGHT * 0.28;
+  const hashBot = HEIGHT * 0.72;
+  for (let yd = 0; yd <= 40; yd++) {
+    const x = LOS_X + yd * SCALE;
     ctx.beginPath();
-    ctx.moveTo(x, hashY1 - 5);
-    ctx.lineTo(x, hashY1 + 5);
-    ctx.moveTo(x, hashY2 - 5);
-    ctx.lineTo(x, hashY2 + 5);
+    ctx.moveTo(x, hashTop - 6); ctx.lineTo(x, hashTop + 6);
+    ctx.moveTo(x, hashBot - 6); ctx.lineTo(x, hashBot + 6);
     ctx.stroke();
   }
-  // Sidelines thicker
+  // LOS thick yellow
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(LOS_X, 10);
+  ctx.lineTo(LOS_X, HEIGHT - 10);
+  ctx.stroke();
+  // Sidelines
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 3;
-  ctx.strokeRect(0,0,WIDTH,HEIGHT);
+  ctx.strokeRect(10, 10, WIDTH-20, HEIGHT-20);
+  // Ball on LOS
+  ctx.fillStyle = '#a16207';
+  ctx.beginPath();
+  ctx.ellipse(LOS_X, HEIGHT/2, 8, 5, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function drawArrow(x1, y1, x2, y2, color) {
+  const ang = Math.atan2(y2-y1, x2-x1);
+  const len = 12;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - len*Math.cos(ang-0.4), y2 - len*Math.sin(ang-0.4));
+  ctx.lineTo(x2 - len*Math.cos(ang+0.4), y2 - len*Math.sin(ang+0.4));
+  ctx.closePath();
+  ctx.fill();
 }
 
 function drawPlayers() {
   players.forEach(p => {
-    // Route
     if (p.route.length > 0) {
       ctx.beginPath();
       ctx.strokeStyle = p.color;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.moveTo(p.x, p.y);
       p.route.forEach(pt => ctx.lineTo(pt.x, pt.y));
       ctx.stroke();
-      // Arrow head at end
-      if (p.route.length > 0) {
-        const last = p.route[p.route.length-1];
-        const prev = p.route.length > 1 ? p.route[p.route.length-2] : {x:p.x, y:p.y};
-        drawArrow(prev.x, prev.y, last.x, last.y, p.color);
-      }
+      const last = p.route[p.route.length-1];
+      const prev = p.route.length > 1 ? p.route[p.route.length-2] : p;
+      drawArrow(prev.x, prev.y, last.x, last.y, p.color);
     }
-    // Player circle
+    // Player
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.radius, 0, Math.PI*2);
-    ctx.fillStyle = p === selectedPlayer ? '#fff' : p.color;
+    ctx.fillStyle = p === selectedPlayer ? '#ffffff' : p.color;
     ctx.fill();
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
-    // Label
-    ctx.fillStyle = '#000';
-    ctx.font = 'bold 10px Arial';
+    ctx.fillStyle = '#111';
+    ctx.font = 'bold 11px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(p.label, p.x, p.y);
   });
-}
-
-function drawArrow(fromX, fromY, toX, toY, color) {
-  const headlen = 10;
-  const angle = Math.atan2(toY - fromY, toX - fromX);
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(toX, toY);
-  ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI/6), toY - headlen * Math.sin(angle - Math.PI/6));
-  ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI/6), toY - headlen * Math.sin(angle + Math.PI/6));
-  ctx.closePath();
-  ctx.fill();
 }
 
 function draw() {
@@ -295,216 +321,178 @@ function getMousePos(e) {
   };
 }
 
-canvas.addEventListener('mousedown', (e) => {
+canvas.addEventListener('mousedown', e => {
   const pos = getMousePos(e);
-  // Find clicked player
   for (let i = players.length-1; i >= 0; i--) {
     const p = players[i];
     const dx = pos.x - p.x, dy = pos.y - p.y;
-    if (dx*dx + dy*dy < p.radius*p.radius + 5) {
+    if (dx*dx + dy*dy < (p.radius+4)*(p.radius+4)) {
       selectedPlayer = p;
       isDragging = true;
-      dragOffset.x = pos.x - p.x;
-      dragOffset.y = pos.y - p.y;
+      dragOffset = {x: pos.x - p.x, y: pos.y - p.y};
       draw();
       return;
     }
   }
-  // If shift held and selected, add route point
   if (e.shiftKey && selectedPlayer) {
     selectedPlayer.route.push({x: pos.x, y: pos.y});
     draw();
   }
 });
 
-canvas.addEventListener('mousemove', (e) => {
+canvas.addEventListener('mousemove', e => {
   if (isDragging && selectedPlayer) {
     const pos = getMousePos(e);
-    selectedPlayer.x = Math.max(10, Math.min(WIDTH-10, pos.x - dragOffset.x));
-    selectedPlayer.y = Math.max(10, Math.min(HEIGHT-10, pos.y - dragOffset.y));
+    selectedPlayer.x = Math.max(30, Math.min(WIDTH-30, pos.x - dragOffset.x));
+    selectedPlayer.y = Math.max(30, Math.min(HEIGHT-30, pos.y - dragOffset.y));
     draw();
   }
 });
+canvas.addEventListener('mouseup', () => isDragging = false);
+canvas.addEventListener('mouseleave', () => isDragging = false);
 
-canvas.addEventListener('mouseup', () => { isDragging = false; });
-canvas.addEventListener('mouseleave', () => { isDragging = false; });
-
-// Preset routes
+// Route presets (relative to player, going right)
 const routePresets = {
-  go: (p) => [{x: p.x + 40*SCALE_X, y: p.y}],
-  slant: (p) => [{x: p.x + 8*SCALE_X, y: p.y}, {x: p.x + 18*SCALE_X, y: p.y - (p.y > HEIGHT/2 ? 15 : -15)*SCALE_Y}],
-  out: (p) => [{x: p.x + 12*SCALE_X, y: p.y}, {x: p.x + 12*SCALE_X, y: p.y + (p.y > HEIGHT/2 ? 12 : -12)*SCALE_Y}],
-  in: (p) => [{x: p.x + 12*SCALE_X, y: p.y}, {x: p.x + 12*SCALE_X, y: p.y + (p.y > HEIGHT/2 ? -12 : 12)*SCALE_Y}],
-  curl: (p) => [{x: p.x + 12*SCALE_X, y: p.y}, {x: p.x + 10*SCALE_X, y: p.y}],
-  hitch: (p) => [{x: p.x + 6*SCALE_X, y: p.y}, {x: p.x + 4*SCALE_X, y: p.y}],
-  post: (p) => [{x: p.x + 15*SCALE_X, y: p.y}, {x: p.x + 30*SCALE_X, y: p.y + (p.y > HEIGHT/2 ? -20 : 20)*SCALE_Y}],
-  corner: (p) => [{x: p.x + 15*SCALE_X, y: p.y}, {x: p.x + 30*SCALE_X, y: p.y + (p.y > HEIGHT/2 ? 20 : -20)*SCALE_Y}],
-  flat: (p) => [{x: p.x + 3*SCALE_X, y: p.y + (p.y > HEIGHT/2 ? 10 : -10)*SCALE_Y}],
-  wheel: (p) => [{x: p.x + 5*SCALE_X, y: p.y + (p.y > HEIGHT/2 ? 8 : -8)*SCALE_Y}, {x: p.x + 25*SCALE_X, y: p.y + (p.y > HEIGHT/2 ? 8 : -8)*SCALE_Y}]
+  go: p => [{x: p.x + 28*SCALE, y: p.y}],
+  slant: p => [{x: p.x + 6*SCALE, y: p.y}, {x: p.x + 16*SCALE, y: p.y + (p.y < HEIGHT/2 ? 10 : -10)*SCALE}],
+  out: p => [{x: p.x + 10*SCALE, y: p.y}, {x: p.x + 10*SCALE, y: p.y + (p.y < HEIGHT/2 ? 12 : -12)*SCALE}],
+  in: p => [{x: p.x + 10*SCALE, y: p.y}, {x: p.x + 10*SCALE, y: p.y + (p.y < HEIGHT/2 ? -12 : 12)*SCALE}],
+  curl: p => [{x: p.x + 12*SCALE, y: p.y}, {x: p.x + 9*SCALE, y: p.y}],
+  hitch: p => [{x: p.x + 5*SCALE, y: p.y}, {x: p.x + 3*SCALE, y: p.y}],
+  post: p => [{x: p.x + 12*SCALE, y: p.y}, {x: p.x + 22*SCALE, y: p.y + (p.y < HEIGHT/2 ? -14 : 14)*SCALE}],
+  corner: p => [{x: p.x + 12*SCALE, y: p.y}, {x: p.x + 22*SCALE, y: p.y + (p.y < HEIGHT/2 ? 14 : -14)*SCALE}],
+  flat: p => [{x: p.x + 2*SCALE, y: p.y + (p.y < HEIGHT/2 ? 10 : -10)*SCALE}]
 };
 
-document.getElementById('applyRoute').onclick = () => {
+function applyRoute() {
   const type = document.getElementById('presetRoutes').value;
-  if (!selectedPlayer || !type || !routePresets[type]) return alert('Select a player and route');
+  if (!selectedPlayer || !type) return alert('Select a player first');
   selectedPlayer.route = routePresets[type](selectedPlayer);
   draw();
-};
+}
+function clearRoute() { if (selectedPlayer) { selectedPlayer.route = []; draw(); } }
+function clearAllRoutes() { players.forEach(p => p.route = []); draw(); }
 
-document.getElementById('clearRoute').onclick = () => {
-  if (selectedPlayer) { selectedPlayer.route = []; draw(); }
-};
-
-document.getElementById('clearAllRoutes').onclick = () => {
-  players.forEach(p => p.route = []);
-  draw();
-};
-
-// Formations presets
+// Formations
 const formationPresets = {
-  spread: (count) => {
-    // Approximate positions relative
-    const positions = [];
-    const cx = 25 * SCALE_X;
-    const cy = HEIGHT / 2;
-    // OL line
-    for (let i = 0; i < Math.min(5, count); i++) {
-      positions.push({x: 15*SCALE_X, y: cy - 40 + i*20});
-    }
-    // QB
-    if (count > 5) positions.push({x: cx, y: cy});
-    // WRs wide
-    if (count > 6) positions.push({x: 12*SCALE_X, y: 40});
-    if (count > 7) positions.push({x: 12*SCALE_X, y: HEIGHT-40});
-    if (count > 8) positions.push({x: 18*SCALE_X, y: 80});
-    if (count > 9) positions.push({x: 18*SCALE_X, y: HEIGHT-80});
-    if (count > 10) positions.push({x: cx + 10*SCALE_X, y: cy - 30});
-    return positions.slice(0, count);
-  },
-  shotgun: (count) => {
-    const positions = [];
-    const cy = HEIGHT / 2;
-    for (let i = 0; i < Math.min(5, count); i++) positions.push({x: 15*SCALE_X, y: cy - 40 + i*20});
-    if (count > 5) positions.push({x: 30*SCALE_X, y: cy}); // QB shotgun
-    if (count > 6) positions.push({x: 28*SCALE_X, y: cy + 25}); // RB
-    // WRs
-    for (let i = 7; i < count; i++) {
-      const side = (i % 2 === 0) ? 1 : -1;
-      positions.push({x: 12*SCALE_X, y: cy + side * (30 + (i-7)*25)});
-    }
-    return positions.slice(0, count);
-  },
-  // Add more simple ones
-  iForm: (count) => {
+  spread: count => {
     const cy = HEIGHT/2;
     const pos = [];
-    for (let i=0; i<Math.min(5,count); i++) pos.push({x:15*SCALE_X, y: cy-40+i*20});
-    if (count>5) pos.push({x:25*SCALE_X, y:cy}); // QB
-    if (count>6) pos.push({x:32*SCALE_X, y:cy}); // FB
-    if (count>7) pos.push({x:40*SCALE_X, y:cy}); // RB
-    for (let i=8; i<count; i++) pos.push({x:12*SCALE_X, y: (i%2?40:HEIGHT-40)});
+    // OL
+    for (let i=0;i<Math.min(5,count);i++) pos.push({x:LOS_X-10, y:cy-50+i*25});
+    if (count>5) pos.push({x:LOS_X-50, y:cy}); // QB
+    if (count>6) pos.push({x:LOS_X-15, y:40}); // WR wide
+    if (count>7) pos.push({x:LOS_X-15, y:HEIGHT-40});
+    if (count>8) pos.push({x:LOS_X-20, y:90});
+    if (count>9) pos.push({x:LOS_X-20, y:HEIGHT-90});
+    if (count>10) pos.push({x:LOS_X-45, y:cy-35});
     return pos.slice(0,count);
   },
-  singleback: (count) => formationPresets.shotgun(count), // similar
-  trips: (count) => {
-    // Similar to spread but clustered one side
-    return formationPresets.spread(count);
-  },
-  empty: (count) => {
-    const pos = [];
+  shotgun: count => {
     const cy = HEIGHT/2;
-    for (let i=0; i<Math.min(5,count); i++) pos.push({x:15*SCALE_X, y: cy-50 + i*25});
-    if (count>5) pos.push({x:28*SCALE_X, y:cy});
-    for (let i=6; i<count; i++) {
-      pos.push({x:12*SCALE_X, y: 30 + (i-6)*40});
+    const pos = [];
+    for (let i=0;i<Math.min(5,count);i++) pos.push({x:LOS_X-10, y:cy-50+i*25});
+    if (count>5) pos.push({x:LOS_X-55, y:cy}); // QB shotgun
+    if (count>6) pos.push({x:LOS_X-50, y:cy+30}); // RB
+    for (let i=7;i<count;i++) {
+      const side = (i%2===0)?1:-1;
+      pos.push({x:LOS_X-18, y:cy + side*(50 + (i-7)*35)});
     }
+    return pos.slice(0,count);
+  },
+  iForm: count => {
+    const cy = HEIGHT/2;
+    const pos = [];
+    for (let i=0;i<Math.min(5,count);i++) pos.push({x:LOS_X-10, y:cy-50+i*25});
+    if (count>5) pos.push({x:LOS_X-40, y:cy});
+    if (count>6) pos.push({x:LOS_X-55, y:cy});
+    if (count>7) pos.push({x:LOS_X-70, y:cy});
+    for (let i=8;i<count;i++) pos.push({x:LOS_X-15, y: (i%2?50:HEIGHT-50)});
+    return pos.slice(0,count);
+  },
+  singleback: count => formationPresets.shotgun(count),
+  trips: count => formationPresets.spread(count),
+  empty: count => {
+    const cy = HEIGHT/2;
+    const pos = [];
+    for (let i=0;i<Math.min(5,count);i++) pos.push({x:LOS_X-10, y:cy-60+i*30});
+    if (count>5) pos.push({x:LOS_X-50, y:cy});
+    for (let i=6;i<count;i++) pos.push({x:LOS_X-16, y:40 + (i-6)*50});
     return pos.slice(0,count);
   }
 };
 
-document.getElementById('loadPresetForm').onclick = () => {
+function loadPreset() {
   const name = document.getElementById('presetFormations').value;
-  if (!name || !formationPresets[name]) return;
-  const count = players.length;
-  const positions = formationPresets[name](count);
-  players.forEach((p, i) => {
-    if (positions[i]) {
-      p.x = positions[i].x;
-      p.y = positions[i].y;
-    }
-  });
+  if (!name) return;
+  const positions = formationPresets[name](players.length);
+  players.forEach((p,i) => { if (positions[i]) { p.x = positions[i].x; p.y = positions[i].y; }});
   draw();
-};
+}
 
-// Save/load formations and plays
 function updateLists() {
   const fList = document.getElementById('formationList');
   fList.innerHTML = '';
   Object.keys(formations).forEach(name => {
     const div = document.createElement('div');
-    div.className = 'list-item';
+    div.className = 'list-item' + (name === selectedForm ? ' selected' : '');
     div.textContent = name;
-    div.onclick = () => { selectedForm = name; };
+    div.onclick = () => { selectedForm = name; updateLists(); };
     fList.appendChild(div);
   });
   const pList = document.getElementById('playList');
   pList.innerHTML = '';
   playbook.forEach((play, idx) => {
     const div = document.createElement('div');
-    div.className = 'list-item';
+    div.className = 'list-item' + (idx === selectedPlayIdx ? ' selected' : '');
     div.textContent = play.name;
-    div.onclick = () => { selectedPlayIdx = idx; };
+    div.onclick = () => { selectedPlayIdx = idx; updateLists(); };
     pList.appendChild(div);
   });
 }
 
-let selectedForm = null;
-let selectedPlayIdx = null;
-
-document.getElementById('saveFormation').onclick = () => {
+function saveFormation() {
   const name = document.getElementById('formName').value.trim();
-  if (!name) return alert('Enter name');
-  formations[name] = players.map(p => ({x: p.x, y: p.y, label: p.label, color: p.color}));
+  if (!name) return alert('Enter a name');
+  formations[name] = players.map(p => ({x:p.x, y:p.y, label:p.label, color:p.color}));
   localStorage.setItem('fbFormations', JSON.stringify(formations));
   updateLists();
   document.getElementById('formName').value = '';
-};
-
-document.getElementById('loadSelectedForm').onclick = () => {
+}
+function loadSelectedForm() {
   if (!selectedForm || !formations[selectedForm]) return alert('Select a formation');
   const saved = formations[selectedForm];
-  const count = Math.min(players.length, saved.length);
-  for (let i = 0; i < count; i++) {
+  for (let i=0; i<Math.min(players.length, saved.length); i++) {
     players[i].x = saved[i].x;
     players[i].y = saved[i].y;
     players[i].label = saved[i].label || players[i].label;
     players[i].color = saved[i].color || players[i].color;
   }
   draw();
-};
-
-document.getElementById('deleteForm').onclick = () => {
-  if (selectedForm && confirm('Delete ' + selectedForm + '?')) {
+}
+function deleteForm() {
+  if (selectedForm && confirm('Delete formation "'+selectedForm+'"?')) {
     delete formations[selectedForm];
     localStorage.setItem('fbFormations', JSON.stringify(formations));
+    selectedForm = null;
     updateLists();
   }
-};
+}
 
-document.getElementById('savePlay').onclick = () => {
+function savePlay() {
   const name = document.getElementById('playName').value.trim();
-  if (!name) return alert('Enter play name');
-  const play = {
+  if (!name) return alert('Enter a play name');
+  playbook.push({
     name,
-    players: players.map(p => ({x:p.x, y:p.y, label:p.label, color:p.color, route: p.route.slice()}))
-  };
-  playbook.push(play);
+    players: players.map(p => ({x:p.x, y:p.y, label:p.label, color:p.color, route: JSON.parse(JSON.stringify(p.route))}))
+  });
   localStorage.setItem('fbPlaybook', JSON.stringify(playbook));
   updateLists();
   document.getElementById('playName').value = '';
-};
-
-document.getElementById('loadPlay').onclick = () => {
-  if (selectedPlayIdx == null || !playbook[selectedPlayIdx]) return alert('Select a play');
+  alert('Play saved!');
+}
+function loadPlay() {
+  if (selectedPlayIdx == null) return alert('Select a play');
   const play = playbook[selectedPlayIdx];
   const count = play.players.length;
   playerCountSlider.value = count;
@@ -520,40 +508,35 @@ document.getElementById('loadPlay').onclick = () => {
     }
   });
   draw();
-};
-
-document.getElementById('deletePlay').onclick = () => {
-  if (selectedPlayIdx != null && confirm('Delete play?')) {
+}
+function deletePlay() {
+  if (selectedPlayIdx != null && confirm('Delete this play?')) {
     playbook.splice(selectedPlayIdx, 1);
     localStorage.setItem('fbPlaybook', JSON.stringify(playbook));
+    selectedPlayIdx = null;
     updateLists();
   }
-};
-
-document.getElementById('clearPlaybook').onclick = () => {
+}
+function clearPlaybook() {
   if (confirm('Clear entire playbook?')) {
     playbook = [];
     localStorage.setItem('fbPlaybook', JSON.stringify(playbook));
     updateLists();
   }
-};
+}
 
-// Export / Import
-document.getElementById('exportAll').onclick = () => {
+function exportData() {
   const data = {formations, playbook};
-  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:'application/json'}));
   a.download = 'football_playbook.json';
   a.click();
-};
-
-document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
-document.getElementById('importFile').onchange = (e) => {
+}
+function importData(e) {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => {
+  reader.onload = ev => {
     try {
       const data = JSON.parse(ev.target.result);
       if (data.formations) formations = data.formations;
@@ -561,11 +544,11 @@ document.getElementById('importFile').onchange = (e) => {
       localStorage.setItem('fbFormations', JSON.stringify(formations));
       localStorage.setItem('fbPlaybook', JSON.stringify(playbook));
       updateLists();
-      alert('Imported successfully');
-    } catch(err) { alert('Invalid JSON'); }
+      alert('Imported!');
+    } catch { alert('Invalid file'); }
   };
   reader.readAsText(file);
-};
+}
 
 // Init
 initPlayers(11);
